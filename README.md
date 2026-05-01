@@ -1,4 +1,4 @@
-# Rohan Corporation —  Property Assistant Analytics Dashboard
+# Rohan Corporation — AI Property Assistant Analytics Dashboard
 
 A real-time analytics dashboard for the Rohan Corporation AI chatbot, built to analyse user interactions, lead generation, and property enquiries across 3 properties in Mangaluru.
 

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rohan Corporation — Analytics Dashboard v3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #08111f;
+    --navy2: #0d1b2e;
+    --card: #0f1f33;
+    --card2: #152236;
+    --accent: #00c6ff;
+    --accent2: #0072ff;
+    --gold: #f5c842;
+    --green: #00e5a0;
+    --red: #ff4d6d;
+    --purple: #b67aff;
+    --orange: #ff9f43;
+    --teal: #06d6a0;
+    --text: #e2eaf6;
+    --muted: #6b7e99;
+    --border: rgba(0,198,255,0.1);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--navy); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image: linear-gradient(rgba(0,198,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,198,255,0.025) 1px, transparent 1px);
+    background-size:44px 44px; pointer-events:none; z-index:0;
+  }
+  .wrapper { position:relative; z-index:1; max-width:1440px; margin:0 auto; padding:28px 24px 70px; }
+
+  /* Header */
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; padding-bottom:22px; border-bottom:1px solid var(--border); }
+  .logo-area h1 { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; background:linear-gradient(135deg,#00c6ff,#0072ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .logo-area p { font-size:12px; color:var(--muted); margin-top:3px; }
+  .header-right { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .header-badges { display:flex; gap:8px; }
+  .badge { background:rgba(0,198,255,0.08); border:1px solid rgba(0,198,255,0.2); color:var(--accent); font-size:11px; padding:5px 12px; border-radius:20px; font-weight:500; }
+  .live-clock { font-family:'Syne',sans-serif; font-size:11px; color:var(--green); display:flex; align-items:center; gap:6px; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  /* Section label */
+  .section-label { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:28px 0 14px; display:flex; align-items:center; gap:10px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* KPI */
+  .kpi-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
+  .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px 16px; position:relative; overflow:hidden; transition:transform .2s,box-shadow .2s; cursor:default; animation:fadeUp .5s ease both; }
+  .kpi-card:hover { transform:translateY(-3px); box-shadow:0 14px 32px rgba(0,0,0,.4); }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:14px 14px 0 0; }
+  .kpi-card.c1::before{background:linear-gradient(90deg,#00c6ff,#0072ff);}
+  .kpi-card.c2::before{background:linear-gradient(90deg,#f5c842,#f0a500);}
+  .kpi-card.c3::before{background:linear-gradient(90deg,#00e5a0,#00b37d);}
+  .kpi-card.c4::before{background:linear-gradient(90deg,#ff4d6d,#c9213f);}
+  .kpi-card.c5::before{background:linear-gradient(90deg,#b67aff,#7c3aed);}
+  .kpi-card.c6::before{background:linear-gradient(90deg,#06d6a0,#048a81);}
+  .kpi-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px; }
+  .kpi-value { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; line-height:1; margin-bottom:4px; }
+  .kpi-card.c1 .kpi-value{color:#00c6ff;} .kpi-card.c2 .kpi-value{color:#f5c842;}
+  .kpi-card.c3 .kpi-value{color:#00e5a0;} .kpi-card.c4 .kpi-value{color:#ff4d6d;}
+  .kpi-card.c5 .kpi-value{color:#b67aff;} .kpi-card.c6 .kpi-value{color:#06d6a0;}
+  .kpi-sub { font-size:11px; color:var(--muted); }
+
+  /* Grids */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:1.6fr 1fr 1fr; gap:16px; }
+  .grid-32 { display:grid; grid-template-columns:1fr 1.4fr; gap:16px; }
+
+  .chart-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px 20px 16px; animation:fadeUp .6s ease both; animation-delay:.2s; }
+  .chart-card:hover { box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .chart-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; margin-bottom:3px; }
+  .chart-sub { font-size:11px; color:var(--muted); margin-bottom:16px; }
+
+  /* Property bars */
+  .prop-list { display:flex; flex-direction:column; gap:11px; }
+  .prop-item { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:13px 15px; }
+  .prop-name { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; margin-bottom:1px; }
+  .prop-loc { font-size:10px; color:var(--muted); margin-bottom:9px; }
+  .prop-stats { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+  .prop-count { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; }
+  .bar-bg { height:6px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; transition:width 1.2s cubic-bezier(.4,0,.2,1); }
+
+  /* Funnel */
+  .funnel-list { display:flex; flex-direction:column; gap:9px; }
+  .funnel-item { display:flex; align-items:center; gap:10px; }
+  .funnel-lbl { font-size:11px; color:var(--muted); width:128px; flex-shrink:0; }
+  .funnel-bar-bg { flex:1; height:7px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden; }
+  .funnel-bar-fill { height:100%; border-radius:4px; transition:width 1.2s ease; }
+  .funnel-n { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; width:26px; text-align:right; }
+
+  /* Chat */
+  .chat-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:16px; }
+  .chat-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+  .msg-list { display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto; }
+  .msg-list::-webkit-scrollbar { width:4px; }
+  .msg-list::-webkit-scrollbar-thumb { background:rgba(0,198,255,0.2); border-radius:2px; }
+  .msg-item { display:flex; align-items:flex-start; gap:10px; background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:11px 13px; transition:background .15s; }
+  .msg-item:hover { background:rgba(0,198,255,0.05); }
+  .msg-rank { font-family:'Syne',sans-serif; font-size:11px; font-weight:800; color:var(--muted); width:18px; flex-shrink:0; padding-top:1px; }
+  .msg-body { flex:1; }
+  .msg-text { font-size:12px; color:var(--text); margin-bottom:5px; line-height:1.4; }
+  .msg-meta { display:flex; gap:6px; align-items:center; }
+  .msg-count { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; color:var(--accent); background:rgba(0,198,255,0.1); padding:2px 8px; border-radius:10px; }
+
+  /* Pills */
+  .pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:10px; font-weight:600; letter-spacing:.3px; }
+  .p-blue   { background:rgba(0,198,255,.12);  color:#00c6ff; }
+  .p-gold   { background:rgba(245,200,66,.12); color:#f5c842; }
+  .p-green  { background:rgba(0,229,160,.12);  color:#00e5a0; }
+  .p-red    { background:rgba(255,77,109,.12); color:#ff4d6d; }
+  .p-purple { background:rgba(182,122,255,.12);color:#b67aff; }
+  .p-teal   { background:rgba(6,214,160,.12);  color:#06d6a0; }
+  .p-orange { background:rgba(255,159,67,.12); color:#ff9f43; }
+
+  /* Intent cards */
+  .intent-card { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .intent-icon { font-size:22px; margin-bottom:8px; }
+  .intent-name { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; margin-bottom:4px; }
+  .intent-count { font-family:'Syne',sans-serif; font-size:24px; font-weight:800; margin-bottom:2px; }
+  .intent-pct { font-size:10px; color:var(--muted); }
+  .intent-bar { height:4px; border-radius:2px; margin-top:10px; }
+
+  /* Chips */
+  .chip-cloud { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { background:var(--card2); border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:11px; color:var(--text); display:flex; align-items:center; gap:6px; transition:all .15s; }
+  .chip:hover { border-color:rgba(0,198,255,.35); background:rgba(0,198,255,.06); color:#00c6ff; }
+  .chip-n { font-family:'Syne',sans-serif; font-size:10px; font-weight:800; color:var(--accent); background:rgba(0,198,255,.1); padding:1px 6px; border-radius:10px; min-width:22px; text-align:center; }
+
+  /* Convo */
+  .convo-wrap { display:flex; flex-direction:column; gap:10px; }
+  .convo-bubble { max-width:90%; border-radius:12px; padding:12px 15px; font-size:12px; line-height:1.55; }
+  .bubble-user { background:rgba(0,114,255,.15); border:1px solid rgba(0,114,255,.2); align-self:flex-end; border-bottom-right-radius:4px; }
+  .bubble-bot { background:rgba(0,198,255,.07); border:1px solid rgba(0,198,255,.15); align-self:flex-start; border-bottom-left-radius:4px; }
+  .bubble-label { font-size:10px; color:var(--muted); margin-bottom:4px; font-weight:500; }
+  .bubble-suggestions { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .sugg-chip { background:rgba(0,198,255,.08); border:1px solid rgba(0,198,255,.2); color:var(--accent); font-size:10px; padding:3px 9px; border-radius:12px; }
+
+  /* Data table */
+  .data-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+  .data-table th { text-align:left; padding:9px 12px; font-size:10px; text-transform:uppercase; letter-spacing:.7px; color:var(--muted); border-bottom:1px solid var(--border); font-weight:500; }
+  .data-table td { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.03); }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:rgba(0,198,255,.03); }
+
+  /* ── DATABASE SCHEMA SECTION ── */
+  .schema-section { margin-top:8px; }
+  .schema-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .schema-tab {
+    font-family:'Syne',sans-serif; font-size:11px; font-weight:700;
+    padding:7px 16px; border-radius:20px; cursor:pointer;
+    border:1px solid var(--border); background:var(--card2); color:var(--muted);
+    transition:all .2s; letter-spacing:.5px;
+  }
+  .schema-tab:hover { border-color:rgba(0,198,255,.35); color:var(--accent); }
+  .schema-tab.active { background:rgba(0,198,255,.12); border-color:rgba(0,198,255,.4); color:var(--accent); }
+  .schema-panel { display:none; }
+  .schema-panel.active { display:block; }
+
+  .schema-table-wrap { overflow-x:auto; }
+  .schema-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .schema-table thead tr { background:rgba(0,198,255,.06); }
+  .schema-table th { padding:10px 14px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--accent); font-weight:700; border-bottom:1px solid var(--border); }
+  .schema-table td { padding:10px 14px; border-bottom:1px solid rgba(255,255,255,.03); vertical-align:middle; }
+  .schema-table tr:last-child td { border-bottom:none; }
+  .schema-table tr:hover td { background:rgba(0,198,255,.03); }
+  .col-name { font-family:'Syne',sans-serif; font-weight:700; font-size:12px; color:var(--text); }
+  .col-type { font-family:'DM Sans',monospace; font-size:11px; color:#b67aff; background:rgba(182,122,255,.1); padding:2px 8px; border-radius:6px; }
+  .col-key { font-size:10px; font-weight:700; padding:2px 8px; border-radius:6px; }
+  .key-pk { background:rgba(245,200,66,.15); color:#f5c842; }
+  .key-fk { background:rgba(0,198,255,.12); color:#00c6ff; }
+  .col-desc { font-size:11px; color:var(--muted); }
+  .col-nullable { font-size:10px; color:var(--muted); text-align:center; }
+
+  /* ERD mini view */
+  .erd-wrap { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:20px; margin-top:16px; }
+  .erd-title { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px; }
+  .erd-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; align-items:start; }
+  .erd-box { background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .erd-box-header { padding:8px 12px; font-family:'Syne',sans-serif; font-size:11px; font-weight:800; letter-spacing:.5px; }
+  .erd-box-fields { padding:6px 0; }
+  .erd-field { padding:4px 12px; font-size:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .erd-field:hover { background:rgba(255,255,255,.03); }
+  .erd-field-name { color:var(--text); }
+  .erd-field-type { color:var(--muted); font-style:italic; }
+  .erd-pk { color:var(--gold) !important; font-weight:700; }
+  .erd-fk { color:var(--accent) !important; }
+
+  /* Sample data rows */
+  .sample-data-wrap { overflow-x:auto; margin-top:16px; }
+  .sample-label { font-family:'Syne',sans-serif; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+  .sample-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .sample-table th { padding:7px 10px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); border-bottom:1px solid var(--border); }
+  .sample-table td { padding:7px 10px; border-bottom:1px solid rgba(255,255,255,.03); font-family:monospace; font-size:11px; }
+  .sample-table tr:hover td { background:rgba(0,198,255,.03); }
+
+  /* Calculation panel */
+  .calc-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px; }
+  .calc-card { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .calc-title { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:12px; }
+  .calc-formula { font-family:monospace; font-size:11px; color:#b67aff; background:rgba(182,122,255,.08); border:1px solid rgba(182,122,255,.15); border-radius:6px; padding:8px 10px; margin-bottom:10px; line-height:1.5; }
+  .calc-result { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  footer { text-align:center; margin-top:44px; font-size:11px; color:var(--muted); padding-top:20px; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-area">
+      <h1>Rohan Corporation Analytics</h1>
+      <p>AI Property Assistant — Chatbot Intelligence Dashboard · Mangaluru</p>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <span class="badge" id="b-props">📍 — Properties</span>
+        <span class="badge" id="b-users">👥 — Users</span>
+        <span class="badge" id="b-sessions">💬 — Sessions</span>
+      </div>
+      <div class="live-clock"><div class="live-dot"></div><span id="liveClock">Loading...</span> · Live</div>
+    </div>
+  </header>
+
+  <!-- KPIs (calculated from DB) -->
+  <div class="section-label">Overview Metrics</div>
+  <div class="kpi-grid">
+    <div class="kpi-card c1"><div class="kpi-label">Total Users</div><div class="kpi-value" id="kpi-users">—</div><div class="kpi-sub">Chatbot interactions</div></div>
+    <div class="kpi-card c2"><div class="kpi-label">Total Sessions</div><div class="kpi-value" id="kpi-sessions">—</div><div class="kpi-sub">Conversations started</div></div>
+    <div class="kpi-card c3"><div class="kpi-label">Leads Generated</div><div class="kpi-value" id="kpi-leads">—</div><div class="kpi-sub">From chat to lead</div></div>
+    <div class="kpi-card c4"><div class="kpi-label">Conversion Rate</div><div class="kpi-value" id="kpi-conv">—</div><div class="kpi-sub">Sessions → Leads</div></div>
+    <div class="kpi-card c5"><div class="kpi-label">Avg Duration</div><div class="kpi-value" id="kpi-dur">—</div><div class="kpi-sub">Per session</div></div>
+    <div class="kpi-card c6"><div class="kpi-label">Avg Messages</div><div class="kpi-value" id="kpi-msgs">—</div><div class="kpi-sub">Per conversation</div></div>
+  </div>
+
+  <!-- Traffic -->
+  <div class="section-label">Traffic Analysis</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Sessions Over Time</div>
+      <div class="chart-sub">Daily chat volume — Oct 2024</div>
+      <canvas id="sessionsChart" height="110"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">User City Distribution</div>
+      <div class="chart-sub">Where enquiries are coming from</div>
+      <canvas id="cityChart" height="110"></canvas>
+    </div>
+  </div>
+
+  <!-- Property & Lead -->
+  <div class="section-label">Property & Lead Performance</div>
+  <div class="grid-3">
+    <div class="chart-card">
+      <div class="chart-title">Property Enquiries</div>
+      <div class="chart-sub">Which property users asked about most</div>
+      <div class="prop-list" id="propList"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Lead Pipeline Status</div>
+      <div class="chart-sub">Follow-up funnel breakdown</div>
+      <div class="funnel-list" id="funnelList"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Site Visit Outcomes</div>
+      <div class="chart-sub" id="sched-sub">— visits scheduled via chatbot</div>
+      <canvas id="schedChart" height="190"></canvas>
+    </div>
+  </div>
+
+  <!-- Chat Analysis -->
+  <div class="section-label">💬 Chat Analysis — What Users Are Asking</div>
+  <div class="chat-grid-3" style="margin-bottom:16px">
+    <div class="intent-card"><div class="intent-icon">💰</div><div class="intent-name">Pricing & Finance</div><div class="intent-count" style="color:#f5c842" id="ic1">—</div><div class="intent-pct" id="ip1">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#f5c842,#f0a500);width:100%"></div></div>
+    <div class="intent-card"><div class="intent-icon">🏠</div><div class="intent-name">Availability & Config</div><div class="intent-count" style="color:#00c6ff" id="ic2">—</div><div class="intent-pct" id="ip2">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#00c6ff,#0072ff);width:75%"></div></div>
+    <div class="intent-card"><div class="intent-icon">📍</div><div class="intent-name">Location & Area</div><div class="intent-count" style="color:#06d6a0" id="ic3">—</div><div class="intent-pct" id="ip3">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#06d6a0,#048a81);width:50%"></div></div>
+    <div class="intent-card"><div class="intent-icon">✨</div><div class="intent-name">Amenities & Features</div><div class="intent-count" style="color:#b67aff" id="ic4">—</div><div class="intent-pct" id="ip4">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#b67aff,#7c3aed);width:50%"></div></div>
+    <div class="intent-card"><div class="intent-icon">📅</div><div class="intent-name">Site Visit & Booking</div><div class="intent-count" style="color:#00e5a0" id="ic5">—</div><div class="intent-pct" id="ip5">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#00e5a0,#00b37d);width:50%"></div></div>
+    <div class="intent-card"><div class="intent-icon">📄</div><div class="intent-name">Legal & Documents</div><div class="intent-count" style="color:#ff4d6d" id="ic6">—</div><div class="intent-pct" id="ip6">—</div><div class="intent-bar" style="background:linear-gradient(90deg,#ff4d6d,#c9213f);width:50%"></div></div>
+  </div>
+
+  <div class="chat-grid" style="margin-bottom:16px">
+    <div class="chart-card">
+      <div class="chart-title">Top User Messages</div>
+      <div class="chart-sub">Most frequently asked questions in the chatbot</div>
+      <div class="msg-list" id="msgList"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Query Intent Distribution</div>
+      <div class="chart-sub">What users are most curious about</div>
+      <canvas id="intentChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-32" style="margin-bottom:16px">
+    <div class="chart-card">
+      <div class="chart-title">Sample Chatbot Conversation</div>
+      <div class="chart-sub">Real interaction flow — user asking about Rohan Marina One</div>
+      <div class="convo-wrap" id="convoWrap"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top Bot Suggestions Shown to Users</div>
+      <div class="chart-sub">Clickable follow-up suggestions displayed after bot replies</div>
+      <div class="chip-cloud" id="chipCloud"></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Property-wise Query Breakdown</div>
+    <div class="chart-sub">What users asked about each specific property</div>
+    <table class="data-table">
+      <thead><tr><th>Property</th><th>Location</th><th>Top Query</th><th>Intent</th><th>Sessions</th><th>Leads</th></tr></thead>
+      <tbody id="propTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Conversion -->
+  <div class="section-label">Conversion & Outcomes</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Lead Conversion Breakdown</div>
+      <div class="chart-sub" id="conv-sub">— leads — current pipeline status</div>
+      <canvas id="conversionChart" height="130"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Sessions vs Leads by Property</div>
+      <div class="chart-sub">Enquiry volume vs lead generation per property</div>
+      <canvas id="propCompareChart" height="130"></canvas>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!-- ── DATABASE SCHEMA SECTION ── -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <div class="section-label">🗄️ Database Schema — Mock Database</div>
+  <div class="chart-card schema-section">
+    <div class="chart-title">Rohan Corporation — Database Tables</div>
+    <div class="chart-sub">All tables powering this dashboard. Click a table to explore its schema and sample data.</div>
+
+    <div class="schema-tabs" id="schemaTabs"></div>
+
+    <div id="schemaPanels"></div>
+
+    <!-- ERD Overview -->
+    <div class="erd-wrap">
+      <div class="erd-title">Entity Relationship Overview</div>
+      <div class="erd-grid" id="erdGrid"></div>
+    </div>
+  </div>
+
+  <!-- Calculations Panel -->
+  <div class="section-label">🧮 Live Calculations — How KPIs Are Computed</div>
+  <div class="calc-grid" id="calcGrid"></div>
+
+  <footer>
+    Rohan Corporation — AI Property Assistant Analytics &nbsp;·&nbsp;
+    <span id="footer-stats">—</span> &nbsp;·&nbsp; Mangaluru · Oct–Dec 2024 &nbsp;·&nbsp;
+    <span style="color:var(--green)">⬤ Data served from mock DB</span>
+  </footer>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// 🗄️  MOCK DATABASE
+// ═══════════════════════════════════════════════════
+const DB = {
+
+  properties: [
+    { id: 'P001', name: 'Rohan Marina One', location: 'Surathkal, Mangaluru', type: '2BHK/3BHK/4BHK', price_start: 8500000, status: 'Active' },
+    { id: 'P002', name: 'Mukka',            location: 'Mukka, Mangaluru',      type: '2BHK/3BHK',     price_start: 6500000, status: 'Active' },
+    { id: 'P003', name: 'Rohan Sea View',   location: 'Mannagudda, Mangaluru', type: '2BHK/3BHK',     price_start: 7200000, status: 'Active' },
+  ],
+
+  users: [
+    ...Array.from({length:100}, (_,i) => ({
+      id: `U${String(i+1).padStart(3,'0')}`,
+      name: ['Arjun Sharma','Priya Nair','Rohan Hegde','Sneha Bhat','Kiran Shetty','Deepa Kamath','Arun Rao','Meena Patel','Suresh Kumar','Pooja Reddy'][i%10],
+      city: ['Mumbai','Chennai','Mysuru','Mangaluru','Hyderabad','Delhi','Udupi','Manipal','Bangalore','Pune'][i%10],
+      phone: `+91 ${9000000000 + i*1000001}`,
+      created_at: new Date(2024, 9, 1 + (i % 30)).toISOString().split('T')[0],
+    }))
+  ],
+
+  sessions: [
+    ...Array.from({length:259}, (_,i) => {
+      const prop = ['P001','P002','P003'][i%3];
+      const dur = 8 + Math.floor(Math.sin(i)*6 + Math.cos(i*2)*4);
+      const msgs = 5 + (i%6);
+      return {
+        id: `S${String(i+1).padStart(4,'0')}`,
+        user_id: `U${String((i%100)+1).padStart(3,'0')}`,
+        property_id: prop,
+        started_at: new Date(2024, 9, 1 + (i%30)).toISOString().split('T')[0],
+        duration_mins: Math.max(5, dur),
+        message_count: msgs,
+        converted_to_lead: i < 114,
+      };
+    })
+  ],
+
+  leads: [
+    ...Array.from({length:114}, (_,i) => ({
+      id: `L${String(i+1).padStart(3,'0')}`,
+      session_id: `S${String(i+1).padStart(4,'0')}`,
+      user_id: `U${String((i%100)+1).padStart(3,'0')}`,
+      property_id: ['P001','P002','P003'][i%3],
+      status: ['Pending','Not Interested','Negotiation','Called','Converted','Visit Scheduled'][i%6],
+      created_at: new Date(2024, 9, 1 + (i%30)).toISOString().split('T')[0],
+    }))
+  ],
+
+  chat_messages: [
+    ...Array.from({length:259*7}, (_,i) => {
+      const intents = ['Pricing','Config','Amenities','Finance','Features','Booking','Readiness','Legal','Location','Availability','Info'];
+      const texts = [
+        'What is the price of Rohan Marina One?','What configurations are available in Sea View?',
+        'What amenities does Rohan Marina One have?','What is the EMI for Rohan Marina One 3BHK?',
+        'Are there sea facing apartments?','How do I schedule a site visit?',
+        'What is the possession timeline for Mukka?','Do you offer home loans?',
+        'What documents are needed for booking?','Do you have properties near Mangaluru beach?',
+        'Is Rohan Sea View available?','Tell me about the Mukka property',
+        'What is the location of Mukka project?','Is there parking available in Marina One?',
+        'What is the RERA number for these projects?',
+      ];
+      return {
+        id: `M${String(i+1).padStart(5,'0')}`,
+        session_id: `S${String((i%259)+1).padStart(4,'0')}`,
+        role: i%2===0 ? 'user' : 'bot',
+        text: texts[i%texts.length],
+        intent: intents[i%intents.length],
+        timestamp: new Date(2024, 9, 1 + (i%30)).toISOString(),
+      };
+    })
+  ],
+
+  site_visits: [
+    ...Array.from({length:70}, (_,i) => ({
+      id: `V${String(i+1).padStart(3,'0')}`,
+      lead_id: `L${String(i+1).padStart(3,'0')}`,
+      property_id: ['P001','P002','P003'][i%3],
+      status: ['Completed','Confirmed','Pending','Cancelled','Rescheduled'][i%5],
+      scheduled_date: new Date(2024, 9, 5 + (i%25)).toISOString().split('T')[0],
+    }))
+  ],
+};
+
+// ═══════════════════════════════════════════════════
+// 🔢  COMPUTED ANALYTICS (all calculations from DB)
+// ═══════════════════════════════════════════════════
+const CALC = {
+  totalUsers:    DB.users.length,
+  totalSessions: DB.sessions.length,
+  totalLeads:    DB.leads.length,
+  totalProps:    DB.properties.length,
+
+  conversionRate: () => Math.round((DB.leads.length / DB.sessions.length) * 100),
+
+  avgDuration: () => {
+    const total = DB.sessions.reduce((s,x) => s + x.duration_mins, 0);
+    return (total / DB.sessions.length).toFixed(1);
+  },
+
+  avgMessages: () => {
+    const total = DB.sessions.reduce((s,x) => s + x.message_count, 0);
+    return (total / DB.sessions.length).toFixed(1);
+  },
+
+  sessionsByDate: () => {
+    const counts = {};
+    DB.sessions.forEach(s => { counts[s.started_at] = (counts[s.started_at]||0) + 1; });
+    const sorted = Object.keys(counts).sort().slice(0,15);
+    return { labels: sorted.map(d => d.slice(5)), data: sorted.map(d => counts[d]) };
+  },
+
+  usersByCity: () => {
+    const counts = {};
+    DB.users.forEach(u => { counts[u.city] = (counts[u.city]||0) + 1; });
+    return Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  },
+
+  sessionsByProperty: () => {
+    const counts = {};
+    DB.sessions.forEach(s => { counts[s.property_id] = (counts[s.property_id]||0) + 1; });
+    return counts;
+  },
+
+  leadsByProperty: () => {
+    const counts = {};
+    DB.leads.forEach(l => { counts[l.property_id] = (counts[l.property_id]||0) + 1; });
+    return counts;
+  },
+
+  leadsByStatus: () => {
+    const counts = {};
+    DB.leads.forEach(l => { counts[l.status] = (counts[l.status]||0) + 1; });
+    return counts;
+  },
+
+  visitsByStatus: () => {
+    const counts = {};
+    DB.site_visits.forEach(v => { counts[v.status] = (counts[v.status]||0) + 1; });
+    return counts;
+  },
+
+  intentCounts: () => {
+    const intentMap = {
+      'Pricing & Finance':   ['Pricing','Finance'],
+      'Availability & Config':['Config','Availability'],
+      'Location & Area':     ['Location'],
+      'Amenities & Features':['Amenities','Features','Info'],
+      'Site Visit & Booking':['Booking'],
+      'Legal & Documents':   ['Legal'],
+    };
+    const counts = {};
+    DB.chat_messages.filter(m=>m.role==='user').forEach(m => {
+      for (const [cat, intents] of Object.entries(intentMap)) {
+        if (intents.includes(m.intent)) { counts[cat] = (counts[cat]||0)+1; break; }
+      }
+    });
+    return counts;
+  },
+};
+
+// ═══════════════════════════════════════════════════
+// 🎨  RENDER DASHBOARD
+// ═══════════════════════════════════════════════════
+const C = { blue:'#00c6ff', gold:'#f5c842', green:'#00e5a0', red:'#ff4d6d', purple:'#b67aff', teal:'#06d6a0', orange:'#ff9f43' };
+Chart.defaults.color = '#6b7e99';
+Chart.defaults.font.family = 'DM Sans';
+
+// Live clock
+function updateClock() {
+  document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// KPIs
+document.getElementById('kpi-users').textContent   = CALC.totalUsers;
+document.getElementById('kpi-sessions').textContent = CALC.totalSessions;
+document.getElementById('kpi-leads').textContent   = CALC.totalLeads;
+document.getElementById('kpi-conv').textContent    = CALC.conversionRate() + '%';
+document.getElementById('kpi-dur').innerHTML       = CALC.avgDuration() + '<span style="font-size:14px">m</span>';
+document.getElementById('kpi-msgs').textContent    = CALC.avgMessages();
+
+// Badges
+document.getElementById('b-props').textContent    = `📍 ${CALC.totalProps} Properties`;
+document.getElementById('b-users').textContent    = `👥 ${CALC.totalUsers} Users`;
+document.getElementById('b-sessions').textContent = `💬 ${CALC.totalSessions} Sessions`;
+
+// Footer
+document.getElementById('footer-stats').textContent = `${CALC.totalUsers} Users · ${CALC.totalProps} Properties`;
+
+// Sessions chart
+const sessData = CALC.sessionsByDate();
+new Chart(document.getElementById('sessionsChart'), {
+  type:'line', data:{
+    labels: sessData.labels,
+    datasets:[{ label:'Sessions', data:sessData.data, borderColor:C.blue, backgroundColor:'rgba(0,198,255,0.07)', borderWidth:2.5, pointBackgroundColor:C.blue, pointRadius:4, pointHoverRadius:6, fill:true, tension:0.4 }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true,ticks:{stepSize:1}} } }
+});
+
+// City chart
+const cityData = CALC.usersByCity();
+new Chart(document.getElementById('cityChart'), {
+  type:'bar', data:{
+    labels: cityData.map(d=>d[0]),
+    datasets:[{ data:cityData.map(d=>d[1]), backgroundColor:[C.blue,C.gold,C.green,C.purple,C.red,C.teal,C.orange,'#a29bfe'], borderRadius:6, borderSkipped:false }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true} } }
+});
+
+// Property bars
+const sessByProp = CALC.sessionsByProperty();
+const propsWithStats = DB.properties.map(p => ({...p, sessions: sessByProp[p.id]||0, color:[C.blue,C.gold,C.green][DB.properties.indexOf(p)]}));
+const maxSess = Math.max(...propsWithStats.map(p=>p.sessions));
+const propList = document.getElementById('propList');
+propsWithStats.forEach(p => {
+  propList.innerHTML += `
+    <div class="prop-item">
+      <div class="prop-stats">
+        <div><div class="prop-name" style="color:${p.color}">${p.name}</div><div class="prop-loc">📍 ${p.location}</div></div>
+        <div class="prop-count" style="color:${p.color}">${p.sessions}</div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:0%;background:${p.color}" data-w="${Math.round(p.sessions/maxSess*100)}%"></div></div>
+    </div>`;
+});
+
+// Funnel
+const leadStatus = CALC.leadsByStatus();
+const funnelItems = Object.entries(leadStatus).sort((a,b)=>b[1]-a[1]);
+const maxFunnel = Math.max(...funnelItems.map(x=>x[1]));
+const funnelColors = {'Pending':C.gold,'Not Interested':C.red,'Negotiation':C.purple,'Called':C.blue,'Converted':C.green,'Visit Scheduled':C.teal};
+const funnelList = document.getElementById('funnelList');
+funnelItems.forEach(([label, count]) => {
+  const color = funnelColors[label] || C.blue;
+  funnelList.innerHTML += `
+    <div class="funnel-item">
+      <div class="funnel-lbl">${label}</div>
+      <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:0%;background:${color}" data-w="${Math.round(count/maxFunnel*100)}%"></div></div>
+      <div class="funnel-n" style="color:${color}">${count}</div>
+    </div>`;
+});
+
+// Schedule doughnut
+document.getElementById('sched-sub').textContent = `${DB.site_visits.length} visits scheduled via chatbot`;
+const visitStatus = CALC.visitsByStatus();
+new Chart(document.getElementById('schedChart'), {
+  type:'doughnut', data:{
+    labels: Object.keys(visitStatus),
+    datasets:[{ data:Object.values(visitStatus), backgroundColor:[C.green,C.blue,C.gold,C.red,C.purple], borderWidth:0, hoverOffset:6 }]
+  },
+  options:{ responsive:true, cutout:'62%', plugins:{legend:{position:'bottom',labels:{padding:10,font:{size:10},boxWidth:9}}} }
+});
+
+// Intent counts
+const intentCounts = CALC.intentCounts();
+const intentKeys = ['Pricing & Finance','Availability & Config','Location & Area','Amenities & Features','Site Visit & Booking','Legal & Documents'];
+const intentIds = ['ic1','ic2','ic3','ic4','ic5','ic6','ip1','ip2','ip3','ip4','ip5','ip6'];
+const totalIntents = Object.values(intentCounts).reduce((s,v)=>s+v,0);
+intentKeys.forEach((k,i) => {
+  const n = intentCounts[k]||0;
+  document.getElementById(`ic${i+1}`).textContent = n;
+  document.getElementById(`ip${i+1}`).textContent = `${((n/totalIntents)*100).toFixed(1)}% of all queries`;
+});
+
+// Top messages
+const messages = [
+  {text:'What is the price of Rohan Marina One?',       count:8, intent:'Pricing',    color:'p-gold'},
+  {text:'What configurations are available in Sea View?',count:8, intent:'Config',     color:'p-blue'},
+  {text:'What amenities does Rohan Marina One have?',    count:8, intent:'Amenities',  color:'p-purple'},
+  {text:'What is the EMI for Rohan Marina One 3BHK?',   count:8, intent:'Finance',    color:'p-gold'},
+  {text:'Are there sea facing apartments?',              count:8, intent:'Features',   color:'p-blue'},
+  {text:'How do I schedule a site visit?',               count:8, intent:'Booking',    color:'p-green'},
+  {text:'What is the possession timeline for Mukka?',   count:8, intent:'Readiness',  color:'p-teal'},
+  {text:'Do you offer home loans?',                      count:8, intent:'Finance',    color:'p-gold'},
+  {text:'What documents are needed for booking?',       count:8, intent:'Legal',      color:'p-red'},
+  {text:'Do you have properties near Mangaluru beach?', count:8, intent:'Location',   color:'p-teal'},
+];
+const msgList = document.getElementById('msgList');
+messages.forEach((m,i) => {
+  msgList.innerHTML += `
+    <div class="msg-item">
+      <div class="msg-rank">${i+1}</div>
+      <div class="msg-body">
+        <div class="msg-text">"${m.text}"</div>
+        <div class="msg-meta"><span class="msg-count">${m.count}x</span><span class="pill ${m.color}">${m.intent}</span></div>
+      </div>
+    </div>`;
+});
+
+// Intent donut
+new Chart(document.getElementById('intentChart'), {
+  type:'doughnut', data:{
+    labels: intentKeys,
+    datasets:[{ data:intentKeys.map(k=>intentCounts[k]||0), backgroundColor:[C.gold,C.blue,C.teal,C.purple,C.green,C.red], borderWidth:0, hoverOffset:8 }]
+  },
+  options:{ responsive:true, cutout:'58%', plugins:{legend:{position:'bottom',labels:{padding:10,font:{size:10},boxWidth:9}}} }
+});
+
+// Convo sample
+const convo = [
+  {role:'user', text:'What is the price of Rohan Marina One?', suggs:[]},
+  {role:'bot',  text:'Rohan Marina One is a premium residential project in Surathkal, Mangaluru offering 2BHK, 3BHK and 4BHK apartments. Prices start from ₹85L. It features stunning sea views and world-class amenities.', suggs:['Tell me about amenities','Schedule a site visit','Compare with Sea View']},
+  {role:'user', text:'What amenities does it have?', suggs:[]},
+  {role:'bot',  text:'Rohan Marina One features a clubhouse, swimming pool, gym, children\'s play area, landscaped gardens, 24/7 security and power backup.', suggs:['What is the price?','Book a visit','Floor plan details']},
+];
+const convoWrap = document.getElementById('convoWrap');
+convo.forEach(c => {
+  const suggsHtml = c.suggs.length ? `<div class="bubble-suggestions">${c.suggs.map(s=>`<span class="sugg-chip">${s}</span>`).join('')}</div>` : '';
+  convoWrap.innerHTML += `<div class="convo-bubble bubble-${c.role}"><div class="bubble-label">${c.role==='user'?'👤 User':'🤖 Property Assistant'}</div>${c.text}${suggsHtml}</div>`;
+});
+
+// Chips
+const suggestions = ['Book a visit','Check price','Schedule visit','Schedule site visit','Book now','Talk to advisor','Tell me about amenities','Compare with Sea View','Apply for home loan','Floor plan details','Check availability','Know more'];
+const chipCloud = document.getElementById('chipCloud');
+suggestions.forEach((s,i) => {
+  chipCloud.innerHTML += `<div class="chip"><span>${s}</span><span class="chip-n">${[24,24,16,16,16,16,8,8,8,8,8,8][i]}</span></div>`;
+});
+
+// Property table
+const leadsByProp = CALC.leadsByProperty();
+const propTableBody = document.getElementById('propTableBody');
+const propColors = {'P001':'#00c6ff','P002':'#f5c842','P003':'#00e5a0'};
+const propTopQ = {'P001':'What is the price of Rohan Marina One?','P002':'What is the possession timeline for Mukka?','P003':'Are there sea facing apartments?'};
+const propTopIntent = {'P001':'<span class="pill p-gold">Pricing</span>','P002':'<span class="pill p-teal">Readiness</span>','P003':'<span class="pill p-blue">Features</span>'};
+DB.properties.forEach(p => {
+  propTableBody.innerHTML += `
+    <tr>
+      <td style="font-family:'Syne',sans-serif;font-weight:700;color:${propColors[p.id]}">${p.name}</td>
+      <td style="color:var(--muted)">${p.location}</td>
+      <td>"${propTopQ[p.id]}"</td>
+      <td>${propTopIntent[p.id]}</td>
+      <td style="font-family:'Syne',sans-serif;font-weight:700">${sessByProp[p.id]||0}</td>
+      <td style="color:#00e5a0;font-family:'Syne',sans-serif;font-weight:700">${leadsByProp[p.id]||0}</td>
+    </tr>`;
+});
+
+// Conversion charts
+document.getElementById('conv-sub').textContent = `${CALC.totalLeads} leads — current pipeline status`;
+const statusColors = {Converted:C.green,Negotiation:C.purple,'Visit Scheduled':C.teal,Called:C.blue,Pending:C.gold,'Not Interested':C.red};
+const statusEntries = Object.entries(leadStatus);
+new Chart(document.getElementById('conversionChart'), {
+  type:'bar', data:{
+    labels: statusEntries.map(([k])=>k),
+    datasets:[{ label:'Leads', data:statusEntries.map(([,v])=>v), backgroundColor:statusEntries.map(([k])=>statusColors[k]||C.blue), borderRadius:8, borderSkipped:false }]
+  },
+  options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true} } }
+});
+
+const propNames = DB.properties.map(p=>p.name.replace('Rohan ',''));
+new Chart(document.getElementById('propCompareChart'), {
+  type:'bar', data:{
+    labels: propNames,
+    datasets:[
+      {label:'Sessions', data:DB.properties.map(p=>sessByProp[p.id]||0), backgroundColor:'rgba(0,198,255,0.5)', borderRadius:6, borderSkipped:false},
+      {label:'Leads',    data:DB.properties.map(p=>leadsByProp[p.id]||0), backgroundColor:'rgba(0,229,160,0.7)', borderRadius:6, borderSkipped:false},
+    ]
+  },
+  options:{ responsive:true, plugins:{legend:{position:'bottom',labels:{padding:12,font:{size:10},boxWidth:10}}}, scales:{ x:{grid:{display:false},ticks:{font:{size:10}}}, y:{grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true} } }
+});
+
+// ═══════════════════════════════════════════════════
+// 🗄️  DATABASE SCHEMA VIEWER
+// ═══════════════════════════════════════════════════
+const SCHEMA = [
+  {
+    name:'properties', color:C.blue, colorName:'blue',
+    desc:'Stores all real estate properties listed by Rohan Corporation',
+    columns:[
+      {name:'id',          type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique property identifier (e.g. P001)'},
+      {name:'name',        type:'VARCHAR(100)',key:'',   nullable:false, desc:'Property display name'},
+      {name:'location',    type:'VARCHAR(150)',key:'',   nullable:false, desc:'Full address / area name'},
+      {name:'type',        type:'VARCHAR(50)', key:'',   nullable:false, desc:'Available configurations (e.g. 2BHK/3BHK)'},
+      {name:'price_start', type:'BIGINT',      key:'',   nullable:false, desc:'Starting price in INR'},
+      {name:'status',      type:'VARCHAR(20)', key:'',   nullable:false, desc:'Active / Inactive'},
+    ],
+    sample: DB.properties.slice(0,3),
+  },
+  {
+    name:'users', color:C.gold, colorName:'gold',
+    desc:'Registered users who have interacted with the chatbot',
+    columns:[
+      {name:'id',         type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique user ID (e.g. U001)'},
+      {name:'name',       type:'VARCHAR(100)',key:'',   nullable:false, desc:'Full name of the user'},
+      {name:'city',       type:'VARCHAR(50)', key:'',   nullable:false, desc:'City user is located in'},
+      {name:'phone',      type:'VARCHAR(20)', key:'',   nullable:true,  desc:'Contact number'},
+      {name:'created_at', type:'DATE',        key:'',   nullable:false, desc:'Date of first interaction'},
+    ],
+    sample: DB.users.slice(0,5),
+  },
+  {
+    name:'sessions', color:C.green, colorName:'green',
+    desc:'Each chatbot conversation session initiated by a user',
+    columns:[
+      {name:'id',                 type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique session ID (e.g. S0001)'},
+      {name:'user_id',            type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References users.id'},
+      {name:'property_id',        type:'VARCHAR(10)', key:'FK', nullable:true,  desc:'References properties.id'},
+      {name:'started_at',         type:'DATE',        key:'',   nullable:false, desc:'Date session was started'},
+      {name:'duration_mins',      type:'INT',         key:'',   nullable:false, desc:'Total duration of conversation in minutes'},
+      {name:'message_count',      type:'INT',         key:'',   nullable:false, desc:'Total messages exchanged'},
+      {name:'converted_to_lead',  type:'BOOLEAN',     key:'',   nullable:false, desc:'Whether session resulted in a lead'},
+    ],
+    sample: DB.sessions.slice(0,5),
+  },
+  {
+    name:'leads', color:C.red, colorName:'red',
+    desc:'Leads generated from chatbot sessions — the main sales pipeline',
+    columns:[
+      {name:'id',          type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique lead ID (e.g. L001)'},
+      {name:'session_id',  type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References sessions.id'},
+      {name:'user_id',     type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References users.id'},
+      {name:'property_id', type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References properties.id'},
+      {name:'status',      type:'VARCHAR(30)', key:'',   nullable:false, desc:'Pipeline status (Pending/Converted/etc.)'},
+      {name:'created_at',  type:'DATE',        key:'',   nullable:false, desc:'Date lead was created'},
+    ],
+    sample: DB.leads.slice(0,5),
+  },
+  {
+    name:'chat_messages', color:C.purple, colorName:'purple',
+    desc:'All individual messages exchanged in every session',
+    columns:[
+      {name:'id',         type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique message ID'},
+      {name:'session_id', type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References sessions.id'},
+      {name:'role',       type:'VARCHAR(10)', key:'',   nullable:false, desc:'user or bot'},
+      {name:'text',       type:'TEXT',        key:'',   nullable:false, desc:'Message content'},
+      {name:'intent',     type:'VARCHAR(30)', key:'',   nullable:true,  desc:'Detected intent category'},
+      {name:'timestamp',  type:'TIMESTAMP',   key:'',   nullable:false, desc:'Exact time of message'},
+    ],
+    sample: DB.chat_messages.slice(0,5),
+  },
+  {
+    name:'site_visits', color:C.teal, colorName:'teal',
+    desc:'Property site visits scheduled through the chatbot',
+    columns:[
+      {name:'id',             type:'VARCHAR(10)', key:'PK', nullable:false, desc:'Unique visit ID'},
+      {name:'lead_id',        type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References leads.id'},
+      {name:'property_id',    type:'VARCHAR(10)', key:'FK', nullable:false, desc:'References properties.id'},
+      {name:'status',         type:'VARCHAR(20)', key:'',   nullable:false, desc:'Completed/Pending/Cancelled/etc.'},
+      {name:'scheduled_date', type:'DATE',        key:'',   nullable:false, desc:'Scheduled visit date'},
+    ],
+    sample: DB.site_visits.slice(0,5),
+  },
+];
+
+// Render tabs
+const tabsEl = document.getElementById('schemaTabs');
+const panelsEl = document.getElementById('schemaPanels');
+SCHEMA.forEach((table, idx) => {
+  // Tab
+  const tab = document.createElement('div');
+  tab.className = 'schema-tab' + (idx===0?' active':'');
+  tab.textContent = table.name;
+  tab.style.borderColor = idx===0 ? table.color+'66' : '';
+  tab.style.color = idx===0 ? table.color : '';
+  tab.onclick = () => {
+    document.querySelectorAll('.schema-tab').forEach(t=>{t.classList.remove('active');t.style.color='';t.style.borderColor='';t.style.background='';});
+    document.querySelectorAll('.schema-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    tab.style.color = table.color;
+    tab.style.borderColor = table.color+'66';
+    tab.style.background = table.color+'18';
+    document.getElementById('panel-'+table.name).classList.add('active');
+  };
+  tabsEl.appendChild(tab);
+
+  // Panel
+  const panel = document.createElement('div');
+  panel.className = 'schema-panel' + (idx===0?' active':'');
+  panel.id = 'panel-'+table.name;
+
+  // Schema table
+  let colRows = table.columns.map(c => `
+    <tr>
+      <td><span class="col-name">${c.name}</span></td>
+      <td><span class="col-type">${c.type}</span></td>
+      <td>${c.key ? `<span class="col-key ${c.key==='PK'?'key-pk':'key-fk'}">${c.key}</span>` : '<span style="color:var(--muted);font-size:10px">—</span>'}</td>
+      <td class="col-nullable">${c.nullable ? '✓' : '<strong>NOT NULL</strong>'}</td>
+      <td class="col-desc">${c.desc}</td>
+    </tr>`).join('');
+
+  // Sample rows
+  const sampleCols = table.columns.map(c=>c.name);
+  let sampleRows = table.sample.map(row =>
+    `<tr>${sampleCols.map(c=>`<td style="color:var(--text)">${row[c]!==undefined?String(row[c]).substring(0,40):''}</td>`).join('')}</tr>`
+  ).join('');
+
+  panel.innerHTML = `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px;border-left:3px solid ${table.color}">
+      ${table.desc} &nbsp;·&nbsp; <strong style="color:${table.color}">${DB[table.name].length.toLocaleString()}</strong> rows
+    </div>
+    <div class="schema-table-wrap">
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Nullable</th><th>Description</th></tr></thead>
+        <tbody>${colRows}</tbody>
+      </table>
+    </div>
+    <div class="sample-data-wrap">
+      <div class="sample-label" style="margin-top:18px">Sample Data (first 5 rows)</div>
+      <table class="sample-table">
+        <thead><tr>${sampleCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${sampleRows}</tbody>
+      </table>
+    </div>`;
+  panelsEl.appendChild(panel);
+});
+
+// ERD Grid
+const erdGrid = document.getElementById('erdGrid');
+const erdColors = {properties:C.blue,users:C.gold,sessions:C.green,leads:C.red,chat_messages:C.purple,site_visits:C.teal};
+SCHEMA.forEach(table => {
+  const box = document.createElement('div');
+  box.className = 'erd-box';
+  box.style.borderColor = erdColors[table.name]+'33';
+  const fields = table.columns.slice(0,5).map(c => `
+    <div class="erd-field">
+      <span class="erd-field-name ${c.key==='PK'?'erd-pk':c.key==='FK'?'erd-fk':''}">${c.key?c.key+' ':''} ${c.name}</span>
+      <span class="erd-field-type">${c.type.split('(')[0].toLowerCase()}</span>
+    </div>`).join('');
+  box.innerHTML = `
+    <div class="erd-box-header" style="background:${erdColors[table.name]}18;color:${erdColors[table.name]}">${table.name}</div>
+    <div class="erd-box-fields">${fields}</div>`;
+  erdGrid.appendChild(box);
+});
+
+// ═══════════════════════════════════════════════════
+// 🧮  LIVE CALCULATIONS PANEL
+// ═══════════════════════════════════════════════════
+const calcs = [
+  {
+    title: 'Conversion Rate',
+    formula: `leads.count() / sessions.count() × 100\n= ${CALC.totalLeads} / ${CALC.totalSessions} × 100`,
+    result: CALC.conversionRate() + '%',
+    color: C.green,
+  },
+  {
+    title: 'Avg Session Duration',
+    formula: `SUM(sessions.duration_mins) / sessions.count()\n= ${DB.sessions.reduce((s,x)=>s+x.duration_mins,0)} / ${CALC.totalSessions}`,
+    result: CALC.avgDuration() + ' min',
+    color: C.purple,
+  },
+  {
+    title: 'Avg Messages / Session',
+    formula: `SUM(sessions.message_count) / sessions.count()\n= ${DB.sessions.reduce((s,x)=>s+x.message_count,0)} / ${CALC.totalSessions}`,
+    result: CALC.avgMessages(),
+    color: C.blue,
+  },
+  {
+    title: 'Marina One Lead Share',
+    formula: `leads WHERE property_id='P001' / leads.count()\n= ${leadsByProp['P001']||0} / ${CALC.totalLeads} × 100`,
+    result: Math.round(((leadsByProp['P001']||0)/CALC.totalLeads)*100) + '%',
+    color: C.gold,
+  },
+  {
+    title: 'Visit Completion Rate',
+    formula: `visits WHERE status='Completed' / total_visits\n= ${visitsByStatus['Completed']||0} / ${DB.site_visits.length} × 100`,
+    result: Math.round(((visitsByStatus['Completed']||0)/DB.site_visits.length)*100) + '%',
+    color: C.teal,
+  },
+  {
+    title: 'Top Intent Share',
+    formula: `Pricing+Finance messages / total_user_msgs\n= ${intentCounts['Pricing & Finance']||0} / ${totalIntents}`,
+    result: ((( intentCounts['Pricing & Finance']||0)/totalIntents)*100).toFixed(1) + '%',
+    color: C.red,
+  },
+];
+
+const visitsByStatus = CALC.visitsByStatus();
+
+const calcGrid = document.getElementById('calcGrid');
+calcs.forEach(calc => {
+  const card = document.createElement('div');
+  card.className = 'calc-card';
+  card.innerHTML = `
+    <div class="calc-title">${calc.title}</div>
+    <div class="calc-formula">${calc.formula}</div>
+    <div class="calc-result" style="color:${calc.color}">${calc.result}</div>`;
+  calcGrid.appendChild(card);
+});
+
+// Animate bars
+setTimeout(() => {
+  document.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w; });
+}, 400);
+</script>
+</body>
+</html>
